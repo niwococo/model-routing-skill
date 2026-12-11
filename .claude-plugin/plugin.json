@@ -1,0 +1,9 @@
+{
+  "name": "model-routing",
+  "description": "先排模型组合、确认后再执行：把这套规则安装或更新到 Claude Code 和 Codex 的全局配置。",
+  "version": "1.0.0",
+  "author": {
+    "name": "niwococo"
+  },
+  "repository": "https://github.com/niwococo/model-routing-skill"
+}
