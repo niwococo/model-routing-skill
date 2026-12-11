@@ -1,12 +1,12 @@
 # 模型目录（Claude Code）
 
 更新日期：2026-12-11
-来源：本机 claude-api skill 的 `shared/models.md`（随插件更新）；官方价格页 https://platform.claude.com/docs/en/about-claude/pricing.md
+来源：本机 claude-api skill 的 `shared/models.md`（随插件更新）；四个模型的单价 2026-12-11 已对照官方价格页 https://platform.claude.com/docs/en/about-claude/pricing.md
 单价：美元 / 每百万 token。Agent 工具的 `model` 只能选下面四个简称，简称总指向该系列最新版。
 
 | 档位 | 模型 | 调用名 | 输入 | 缓存读 | 输出 | 强度（默认） | 上下文 | 备注 |
 |---|---|---|---|---|---|---|---|---|
-| 快档 | Claude Haiku 5.5 | `haiku` | 0.10（提示超过 10 万 token 时 0.50） | 未核实 | 0.50（超过 10 万时 2.50） | low–max（medium） | 1M | 最快、最便宜；新分词器同样文本多算约 30% token |
+| 快档 | Claude Haiku 5.5 | `haiku` | 0.10（提示超过 10 万 token 时 0.50） | 0.01（超过 10 万时 0.05） | 0.50（超过 10 万时 2.50） | low–max（medium） | 1M | 最快、最便宜；新分词器同样文本多算约 30% token |
 | 标准档 | Claude Sonnet 5.5 | `sonnet` | 2 | 0.10 | 10 | low–max（high） | 1M | |
 | 强档 | Claude Opus 5.5 | `opus` | 4 | 0.20 | 20 | low–max（medium） | 1M | 当前默认模型 |
 | 顶档 · 用前必问 | Claude Fable 5.2 | `fable` | 8 | 0.20 | 40 | low–max（high） | 1M | 能力最强 |
