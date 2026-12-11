@@ -1,24 +1,49 @@
 ---
 name: model-routing
-description: 「先排模型组合、确认后再执行」规则包。安装或更新规则：写进 Claude Code 的 ~/.claude/CLAUDE.md 和 Codex 的 ~/.codex/AGENTS.md（换电脑、换账号、新装 Codex 时用）。规则还没装的环境里，也可以按它给当前任务排模型计划。
+description: 「先排模型组合、确认后再执行」规则包。安装或更新规则：写进 Claude Code 的 ~/.claude/CLAUDE.md 和 Codex 的 ~/.codex/AGENTS.md（换电脑、换账号、新装 Codex 时用）。刷新模型目录：出了新模型、价格变了、目录过期时，重新登记每档模型的单价、速度和可选强度。规则没装的环境里，也可以按它给当前任务排模型计划。
 ---
 
 # model-routing
 
-规则原文只有一处来源：Claude Code 版是 `references/rule-claude.md`，Codex 版是 `references/rule-codex.md`（路径都相对本 skill 目录）。本文件只讲怎么装、怎么用。
+规则只写档位（快档 / 标准档 / 强档 / 顶档）和怎么选；每档对应哪个模型、单价、速度、可选强度，放在每台机器自己的模型目录里，模型换代时只刷新目录、不改规则。
+
+本 skill 目录下的文件（下文路径都相对这里，运行时用绝对路径）：
+
+- `references/rule.md`：规则模板，唯一来源。`{{...}}` 占位由安装脚本按工具填入。
+- `references/catalog-claude.md`、`references/catalog-codex.md`：模型目录的初始快照，只在本机还没有目录时拷过去。
+- `scripts/install.py`：安装、更新、打印规则。
+- `scripts/codex_models.py`：把 Codex 的模型缓存转成表。
 
 ## 安装或更新
 
 用户要安装、更新这套规则，或要把它带到新环境时：
 
-1. 用绝对路径运行本 skill 目录下的 `python3 <skill 目录>/scripts/install.py`（脚本按自身位置找规则原文，和当前目录无关）。默认两边都装；只装一边加 `--claude` 或 `--codex`；拿不准时先加 `--dry-run` 看它会做什么。
-   - 规则包在 `<!-- model-routing:start -->` 与 `<!-- model-routing:end -->` 之间写进目标文件：已有标记就只替换标记之间的内容，没有就追加到末尾，文件不存在就新建。标记外的内容一字不动。
+1. 运行 `python3 <skill 目录>/scripts/install.py`。默认两边都装；只装一边加 `--claude` 或 `--codex`；拿不准时先加 `--dry-run` 看它会做什么。
+   - 规则渲染后包在 `<!-- model-routing:start -->` 与 `<!-- model-routing:end -->` 之间写进目标文件：已有标记就只替换标记之间的内容，没有就追加到末尾，文件不存在就新建。标记外的内容一字不动。
    - 目标位置跟着 `CLAUDE_CONFIG_DIR` / `CODEX_HOME` 走，没设置时是 `~/.claude/CLAUDE.md` 和 `~/.codex/AGENTS.md`；配置目录不存在的一边跳过。
+   - 模型目录在 `<配置目录>/model-routing/catalog.md`：没有就从快照铺一份，已有就不动（里面有本机积累的实测校准）。
 2. 退出码 2 表示文件里有标记之外手写的同名章节（`# 任务执行流程：先排模型组合，确认后再执行`）。把脚本打印的这一节原文给用户看，问是否换成新版；用户同意后加 `--replace-legacy` 重跑，不同意就停在这里。
-3. 完成标准：脚本退出码 0、最后一行输出 `OK`（它会回读文件，核对标记各出现一次、标记之间与原文逐字一致）。把每个文件的结果（新增 / 替换 / 无变化 / 跳过）转述给用户，并说明规则从新开的会话起生效。
+3. 完成标准：脚本退出码 0、最后一行输出 `OK`（它会回读文件，核对标记各出现一次、标记之间与渲染结果逐字一致）。把每个文件的结果（新增 / 替换 / 无变化 / 跳过，目录铺好 / 已存在）转述给用户，并说明规则从新开的会话起生效。铺的是快照时，提醒用户快照有日期，过期后会按规则提示刷新。
 
-没有 python3 时，按第 1 步的写法手工编辑，完成后用 `grep -c 'model-routing:start'` 确认每个文件恰好 1 处。
+## 刷新模型目录
+
+规则第 1 步发现模型对不上或目录过期、计划里排了「刷新模型目录」阶段并已确认，或用户直接要求刷新时：
+
+1. 列出当前可用的模型。
+   - Claude Code：系统提示里列出的当前模型，加上 Agent 工具 `model` 参数可选的简称（简称总指向该系列最新版）。
+   - Codex：运行 `python3 <skill 目录>/scripts/codex_models.py`，它列出模型选择器里可见的模型、说明、可选强度、上下文、加速档和升级指向。
+2. 查单价（美元 / 每百万 token：输入、缓存读、输出），只认官方来源，每个数字记下来源。
+   - Claude：先读本机 claude-api skill 的 `shared/models.md`（`find ~/.claude/plugins -path '*claude-api/shared/models.md'`，取修改时间最新的一份），没有再读官方价格页 https://platform.claude.com/docs/en/about-claude/pricing.md 。
+   - Codex：读 OpenAI 官方价格页 https://developers.openai.com/api/docs/pricing 。
+   - 查不到的写「未核实」，并在备注里按官方说明的定位（如「最强」「快、便宜」）写相对贵贱，不凭记忆填数字。
+3. 改写本机目录 `<配置目录>/model-routing/catalog.md`：
+   - 先为每档挑主动使用的模型（一般是各系列的最新版，下称「在用模型」）：最便宜且够用的进快档，在用模型中单价最高的进顶档，其余按用途进标准档、强档。同一模型可以按强度占两档，一档也可以有多个模型（例如专做看图的）。
+   - 其余模型放进「其他可见模型」，单价不低于顶档的同样标「用前必问」。
+   - 单价未核实的新模型先归顶档（用前必问），查到价格再调整。
+   - 「实测校准」一节原样保留。
+   - 更新「更新日期」和「来源」。
+4. 完成标准：第 1 步列出的每个模型都在目录里，要么在某个档位，要么在「其他可见模型」；四个档位都有模型；没上网核实的单价都标明了；更新日期是今天。向用户列出和旧目录相比的变化，**顶档换了模型、或有模型调进 / 调出顶档时单独点名**，因为这决定了哪些模型用前要先问。
 
 ## 按规则规划当前任务
 
-规则还没装进全局配置、用户又要求这次按它来时：在 Claude Code 里读 `references/rule-claude.md`，在 Codex 里读 `references/rule-codex.md`，从第 1 步开始照做，列完计划表就停下等用户确认。全局配置（`~/.claude/CLAUDE.md` 或 `~/.codex/AGENTS.md`）里出现 `model-routing:start` 标记或这一节标题，就算已经装好：它已经在约束你，不必再读。
+规则还没装进全局配置、用户又要求这次按它来时：运行 `python3 <skill 目录>/scripts/install.py --print claude`（在 Codex 里用 `--print codex`）拿到规则全文，从第 1 步开始照做，列完计划表就停下等用户确认；本机还没有模型目录时，档位对应先读 `references/catalog-<工具>.md` 快照。全局配置里出现 `model-routing:start` 标记或这一节标题，就算已经装好：规则已经在约束你，不必再读。
